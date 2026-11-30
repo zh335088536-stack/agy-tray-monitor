@@ -68,8 +68,19 @@ def _sample_metrics(base: SessionMetrics | None, pct: float | None) -> SessionMe
     )
 
 
+def _configure_utf8_stdio() -> None:
+    """Ensure stdout/stderr never crash on non-UTF-8 Windows consoles (e.g. cp1252)."""
+    for stream in (sys.stdout, sys.stderr):
+        if stream is not None and hasattr(stream, "reconfigure"):
+            try:
+                stream.reconfigure(encoding="utf-8", errors="replace")
+            except (AttributeError, ValueError):
+                pass
+
+
 def run_self_test(data_dir: str | None = None) -> int:
     """Verify local data reader, tooltip length, and Qt painters offscreen."""
+    _configure_utf8_stdio()
     os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
     from PySide6.QtCore import QRectF, Qt
     from PySide6.QtGui import QPainter, QPixmap
@@ -117,6 +128,7 @@ def run_self_test(data_dir: str | None = None) -> int:
 
 
 def main(argv: list[str] | None = None) -> int:
+    _configure_utf8_stdio()
     parser = argparse.ArgumentParser(
         prog="agy-monitor",
         description="Minimalist local read-only Antigravity floating HUD & tray monitor",
