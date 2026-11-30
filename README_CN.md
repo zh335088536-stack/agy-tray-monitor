@@ -1,10 +1,17 @@
 # Antigravity 桌面悬浮窗 & 系统托盘监控 (`agy-monitor`)
 
+[![CI](https://github.com/zh335088536-stack/agy-tray-monitor/actions/workflows/ci.yml/badge.svg)](https://github.com/zh335088536-stack/agy-tray-monitor/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/zh335088536-stack/agy-tray-monitor)](https://github.com/zh335088536-stack/agy-tray-monitor/releases)
+![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20macOS-blue)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
+
 [English](README.md)
 
 一个极简、**100% 本地只读**、同时兼容 **Windows 与 macOS** 的 Antigravity 桌面悬浮监控与系统托盘工具（基于 PySide6）。
 
 实时监控 Antigravity 当前活跃会话的**模型名称（自动区分 Orchestrator 规划与执行阶段）**、**上下文占用与上限**、**本轮 Token 消耗**、**缓存命中率**以及**会话累计用量**。
+
+![Antigravity Monitor 界面预览](docs/assets/preview.png)
 
 ---
 
@@ -35,7 +42,15 @@
 
 ## 安装与启动
 
-支持 Windows 与 macOS（Python 3.10+）：
+### 方式一：免 Python 安装包下载（推荐小白用户）
+
+前往 [GitHub Releases](https://github.com/zh335088536-stack/agy-tray-monitor/releases) 下载对应系统的成品包：
+
+- **Windows**：下载 `agy-monitor-windows-x64.exe`，双击直接运行。
+- **macOS**：下载 `agy-monitor-macos.zip`，解压后将 `Antigravity Monitor.app` 拖入「应用程序」。
+  > **macOS 首次打开提示**：由于未进行 Apple 开发者签名，首次打开请右键 App 选择「打开」，或在终端执行 `xattr -cr "Antigravity Monitor.app"`。
+
+### 方式二：源码安装（Python 3.10+）
 
 ```bash
 git clone https://github.com/zh335088536-stack/agy-tray-monitor.git
@@ -43,12 +58,12 @@ cd agy-tray-monitor
 python -m pip install -e .
 ```
 
-### Windows 启动
+#### Windows 启动
 
 - **无黑框双击启动**：双击 [start_monitor.vbs](start_monitor.vbs) 或 [scripts/start_windows.vbs](scripts/start_windows.vbs)。
 - **命令行启动**：`pythonw -m agy_monitor`
 
-### macOS 启动
+#### macOS 启动
 
 - **双击启动**：双击 [scripts/start_macos.command](scripts/start_macos.command)（首次可执行 `chmod +x scripts/start_macos.command`）。
 - **终端启动**：`agy-monitor` 或 `python3 -m agy_monitor`

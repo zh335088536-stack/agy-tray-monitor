@@ -1,10 +1,17 @@
 # Antigravity Monitor (`agy-monitor`)
 
+[![CI](https://github.com/zh335088536-stack/agy-tray-monitor/actions/workflows/ci.yml/badge.svg)](https://github.com/zh335088536-stack/agy-tray-monitor/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/zh335088536-stack/agy-tray-monitor)](https://github.com/zh335088536-stack/agy-tray-monitor/releases)
+![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20macOS-blue)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
+
 [简体中文](README_CN.md)
 
 A minimalist, **100% local & read-only** floating desktop HUD and system tray monitor for **Antigravity** on **Windows** and **macOS** (built with PySide6).
 
 It monitors your active Antigravity conversation in real time — displaying the current model (including Orchestrator planning/execution phase), context occupancy ratio, latest turn token usage, cache hit rate, and cumulative session tokens.
+
+![Antigravity Monitor Preview](docs/assets/preview.png)
 
 ---
 
@@ -35,7 +42,15 @@ Right-click the floating widget or system tray / menu bar icon to switch seamles
 
 ## Installation & Quick Start
 
-Requires Python 3.10+ on Windows or macOS.
+### Option 1: Download Prebuilt Binaries (No Python Required)
+
+Download the latest binary for your OS from [GitHub Releases](https://github.com/zh335088536-stack/agy-tray-monitor/releases):
+
+- **Windows**: Download `agy-monitor-windows-x64.exe` and double-click to run.
+- **macOS**: Download `agy-monitor-macos.zip`, unzip it, and move `Antigravity Monitor.app` to Applications.
+  > **macOS first-launch tip**: Since the app bundle is unsigned, right-click the app and choose **Open**, or run `xattr -cr "Antigravity Monitor.app"` in Terminal.
+
+### Option 2: Install from Source (Python 3.10+)
 
 ```bash
 git clone https://github.com/zh335088536-stack/agy-tray-monitor.git
@@ -43,7 +58,7 @@ cd agy-tray-monitor
 python -m pip install -e .
 ```
 
-### Run on Windows
+#### Run on Windows
 
 - **Silent Launch (No Console Window)**: Double-click [start_monitor.vbs](start_monitor.vbs) or [scripts/start_windows.vbs](scripts/start_windows.vbs).
 - **From Terminal**:
@@ -51,7 +66,7 @@ python -m pip install -e .
   pythonw -m agy_monitor
   ```
 
-### Run on macOS
+#### Run on macOS
 
 - **Silent Launch**: Double-click [scripts/start_macos.command](scripts/start_macos.command) (run `chmod +x scripts/start_macos.command` once if needed).
 - **From Terminal**:
@@ -82,6 +97,7 @@ agy-monitor --self-test        # Run offscreen painter + data verification check
 ```text
 agy-tray-monitor/
 ├── pyproject.toml
+├── docs/assets/preview.png
 ├── src/agy_monitor/
 │   ├── core/            # Pure-stdlib read-only protobuf & SQLite (?mode=ro) reader
 │   ├── platform/        # Windows & macOS config paths and login autostart
