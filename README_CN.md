@@ -36,7 +36,8 @@
 - **鼠标悬停**：自动弹出暗色玻璃详情卡片。
 - **左键单击**：固定 / 取消固定详情卡片。
 - **左键拖动**：自由拖动悬浮窗位置（自动限制在屏幕可用区域内）。
-- **右键菜单**（macOS 支持双指点击或 `Control+左键`）：切换三种模式、固定卡片、始终置顶、开机自启（Windows 注册表 / macOS LaunchAgent）、重置位置、立即刷新、退出。
+- **右键菜单**（macOS 支持双指点击或 `Control+左键`）：切换三种模式、固定卡片、始终置顶、**跟随 Antigravity 自动显隐**、开机自启（Windows 注册表 / macOS LaunchAgent）、重置位置、立即刷新、退出。
+- **自动隐身待机（默认开启）**：检测到 Antigravity 未启动时，自动将桌面悬浮窗与系统托盘图标全部隐藏，进入零磁盘/零渲染待机（每 5 秒检测一次进程）；启动 Antigravity 后自动显现。如需常驻显示，可传入 `--always-show` 或取消勾选菜单项。
 
 ---
 
@@ -76,6 +77,7 @@ python -m pip install -e .
 agy-monitor --mode icon        # 以悬浮小图标模式启动（默认）
 agy-monitor --mode pill        # 以悬浮胶囊模式启动
 agy-monitor --mode tray        # 以仅系统托盘模式启动
+agy-monitor --always-show      # Antigravity 未运行时也强制常驻显示
 agy-monitor --data-dir PATH    # 自定义 ~/.gemini/antigravity 数据目录
 agy-monitor --once             # 在终端打印一次当前会话指标并退出
 agy-monitor --all              # 打印本地所有会话指标并退出

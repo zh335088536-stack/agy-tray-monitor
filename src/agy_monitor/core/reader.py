@@ -664,11 +664,14 @@ def run_diagnostics(base_dir: Path | None = None) -> dict[str, Any]:
         except OSError:
             conv_count = 0
 
+    from agy_monitor.platform.process import is_antigravity_running
+
     active = read_conversation_metrics(base)
     return {
         "os": platform.system(),
         "platform": sys.platform,
         "python": sys.version.split()[0],
+        "antigravity_process_running": is_antigravity_running(),
         "data_dir_exists": base.is_dir(),
         "summaries_db_readable": summaries_ok,
         "conversation_db_count": conv_count,

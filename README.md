@@ -36,7 +36,8 @@ Right-click the floating widget or system tray / menu bar icon to switch seamles
 - **Hover**: Pops up a translucent detail card above the widget.
 - **Left Click**: Pin / unpin the detail card.
 - **Left Drag**: Move the floating widget anywhere within the usable screen area.
-- **Right Click** (or Control-Click on macOS): Switch modes, toggle Always on Top, toggle Launch at Login, reset position, refresh now, or quit.
+- **Right Click** (or Control-Click on macOS): Switch modes, toggle Always on Top, toggle **Auto-Hide When Antigravity Closed**, toggle Launch at Login, reset position, refresh now, or quit.
+- **Auto-Hide Standby (Enabled by Default)**: When Antigravity is not running, both the floating HUD and system tray icon stay hidden in low-overhead standby (checking every 5s with zero SQLite reads) and appear automatically once Antigravity starts. Pass `--always-show` or uncheck the menu option to keep the widget visible at all times.
 
 ---
 
@@ -83,6 +84,7 @@ python -m pip install -e .
 agy-monitor --mode icon        # Start in floating circular badge mode (default)
 agy-monitor --mode pill        # Start in floating capsule mode
 agy-monitor --mode tray        # Start in system tray / menu bar only mode
+agy-monitor --always-show      # Keep HUD/tray visible even when Antigravity is closed
 agy-monitor --data-dir PATH    # Override ~/.gemini/antigravity data directory
 agy-monitor --once             # Print active session metrics to stdout and exit
 agy-monitor --all              # Print metrics for all local sessions and exit

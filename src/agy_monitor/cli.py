@@ -140,6 +140,11 @@ def main(argv: list[str] | None = None) -> int:
         help="Initial display mode override: icon, pill, or tray",
     )
     parser.add_argument(
+        "--always-show",
+        action="store_true",
+        help="Show HUD/tray even when Antigravity is not running",
+    )
+    parser.add_argument(
         "--data-dir",
         default=None,
         help="Override Antigravity local storage directory (default: ~/.gemini/antigravity)",
@@ -206,5 +211,6 @@ def main(argv: list[str] | None = None) -> int:
         initial_mode=args.mode,
         data_dir=Path(args.data_dir) if args.data_dir else None,
         test_run_seconds=args.test_run,
+        always_show=args.always_show,
     )
     return app.run()

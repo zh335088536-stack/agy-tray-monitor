@@ -13,6 +13,7 @@ from PySide6.QtWidgets import QApplication
 
 from agy_monitor.core.models import SessionMetrics
 from agy_monitor.platform.paths import load_config, save_config
+from agy_monitor.platform.process import is_antigravity_running
 from agy_monitor.ui.painter import (
     paint_detail_card,
     paint_floating_icon,
@@ -81,9 +82,17 @@ def test_config_roundtrip(tmp_path: Path) -> None:
     loaded_default = load_config(cfg_dir)
     assert loaded_default["mode"] == "icon"
     assert loaded_default["topmost"] is True
+    assert loaded_default["follow_antigravity"] is True
 
     save_config(
-        {"mode": "pill", "x": 120, "y": 340, "topmost": False, "alpha": 0.9},
+        {
+            "mode": "pill",
+            "x": 120,
+            "y": 340,
+            "topmost": False,
+            "alpha": 0.9,
+            "follow_antigravity": False,
+        },
         cfg_dir,
     )
     loaded = load_config(cfg_dir)
@@ -91,3 +100,8 @@ def test_config_roundtrip(tmp_path: Path) -> None:
     assert loaded["x"] == 120 and loaded["y"] == 340
     assert loaded["topmost"] is False
     assert loaded["alpha"] == 0.9
+    assert loaded["follow_antigravity"] is False
+
+
+def test_process_detector_returns_bool() -> None:
+    assert isinstance(is_antigravity_running(), bool)

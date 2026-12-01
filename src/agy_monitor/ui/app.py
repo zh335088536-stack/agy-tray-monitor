@@ -18,6 +18,7 @@ from agy_monitor.platform.autostart import (
     set_autostart,
 )
 from agy_monitor.platform.paths import VALID_MODES, get_config_dir, load_config, save_config
+from agy_monitor.platform.process import is_antigravity_running
 from agy_monitor.ui.painter import format_badge_text, render_tray_icon, status_colors
 from agy_monitor.ui.widgets import (
     DetailCardPopup,
@@ -27,6 +28,7 @@ from agy_monitor.ui.widgets import (
 )
 
 POLL_INTERVAL_SECONDS = 3.0
+STANDBY_POLL_SECONDS = 5.0
 WORK_AREA_MARGIN = 18
 
 _MENU_QSS = """
@@ -61,7 +63,7 @@ QMenu::separator {
 class PollBridge(QObject):
     """Thread-safe signal bridge from background reader thread to Qt main thread."""
 
-    metrics_ready = Signal(object, bool)
+    state_ready = Signal(bool, object, bool)
 
 
 class AgyMonitorApp:
@@ -72,6 +74,7 @@ class AgyMonitorApp:
         initial_mode: str | None = None,
         data_dir: str | Path | None = None,
         test_run_seconds: float | None = None,
+        always_show: bool = False,
     ) -> None:
         self.reader = MonitorReader(
             Path(data_dir).expanduser() if data_dir is not None else None
@@ -84,10 +87,16 @@ class AgyMonitorApp:
         self.topmost: bool = bool(self.config.get("topmost", True))
         self.alpha: float = float(self.config.get("alpha", 0.94))
         self.test_run_seconds = test_run_seconds
+        self._cli_always_show = always_show
+        self.follow_antigravity: bool = (
+            False if always_show else bool(self.config.get("follow_antigravity", True))
+        )
 
         self._metrics: SessionMetrics | None = None
         self._pinned = False
         self._last_visual_sig: tuple[Any, ...] | None = None
+        self._ui_standby_hidden = False
+        self._last_agy_running = True
         self._shutting_down = False
 
         self._stop_event = threading.Event()
@@ -106,6 +115,7 @@ class AgyMonitorApp:
         self._mode_actions: list[tuple[str, QAction]] = []
         self._pin_action: QAction | None = None
         self._topmost_actions: list[QAction] = []
+        self._follow_actions: list[QAction] = []
         self._autostart_actions: list[QAction] = []
 
         self._hover_show_timer: QTimer | None = None
@@ -128,6 +138,8 @@ class AgyMonitorApp:
             self.config["mode"] = self.mode
         self.config["topmost"] = self.topmost
         self.config["alpha"] = self.alpha
+        if not self._cli_always_show:
+            self.config["follow_antigravity"] = self.follow_antigravity
         save_config(self.config)
 
     def _position_floating(self) -> None:
@@ -260,6 +272,14 @@ class AgyMonitorApp:
             self._card.set_topmost(self.topmost)
         self._persist_config(save_mode=not self._cli_mode_override)
 
+    def _toggle_follow_antigravity(self, checked: bool) -> None:
+        self.follow_antigravity = checked
+        self._cli_always_show = False
+        for act in self._follow_actions:
+            act.setChecked(self.follow_antigravity)
+        self._persist_config(save_mode=not self._cli_mode_override)
+        self._refresh_event.set()
+
     def _toggle_autostart(self, checked: bool) -> None:
         ok = set_autostart(checked)
         actual = is_autostart_enabled() if ok else not checked
@@ -306,21 +326,72 @@ class AgyMonitorApp:
             self._tray.setIcon(render_tray_icon(pct, is_running=is_running))
             self._tray.setToolTip(tooltip)
 
+    def _apply_state(
+        self, agy_running: bool, metrics: SessionMetrics | None, force: bool = False
+    ) -> None:
+        should_show = (
+            (not self.follow_antigravity)
+            or agy_running
+            or (self.test_run_seconds is not None)
+        )
+        if not should_show:
+            self._pinned = False
+            if self._pin_action is not None:
+                self._pin_action.setChecked(False)
+            self._hide_card(force=True)
+            if self._floating is not None:
+                self._floating.hide()
+            if self._tray is not None:
+                self._tray.hide()
+            self._ui_standby_hidden = True
+            return
+
+        was_hidden = self._ui_standby_hidden
+        self._ui_standby_hidden = False
+        self._apply_metrics(metrics, force=force or was_hidden)
+        if was_hidden:
+            if self._tray is not None:
+                self._tray.show()
+            if self._floating is not None and self.mode != "tray":
+                self._position_floating()
+                self._floating.show()
+                self._floating.raise_()
+
     def _poll_loop(self) -> None:
         while not self._stop_event.is_set():
-            triggered = self._refresh_event.wait(timeout=POLL_INTERVAL_SECONDS)
+            wait_sec = (
+                STANDBY_POLL_SECONDS
+                if (self.follow_antigravity and not self._last_agy_running)
+                else POLL_INTERVAL_SECONDS
+            )
+            triggered = self._refresh_event.wait(timeout=wait_sec)
             if self._stop_event.is_set():
                 break
             force = False
             if triggered:
                 self._refresh_event.clear()
                 force = True
+
+            if self.follow_antigravity:
+                agy_running = is_antigravity_running()
+                if not agy_running:
+                    self._last_agy_running = False
+                    if not self._stop_event.is_set() and self._bridge is not None:
+                        self._bridge.state_ready.emit(False, None, force)
+                    continue
+                woke_up = not self._last_agy_running
+                self._last_agy_running = True
+                force = force or woke_up
+            else:
+                agy_running = True
+                self._last_agy_running = True
+
             try:
                 metrics = self.reader.poll(force=force)
             except Exception:
                 metrics = None
             if not self._stop_event.is_set() and self._bridge is not None:
-                self._bridge.metrics_ready.emit(metrics, force)
+                self._bridge.state_ready.emit(agy_running, metrics, force)
 
     def _add_shared_controls(self, menu: QMenu, include_pin: bool) -> None:
         mode_group = QActionGroup(menu)
@@ -350,6 +421,12 @@ class AgyMonitorApp:
         top_act.triggered.connect(self._toggle_topmost)
         menu.addAction(top_act)
         self._topmost_actions.append(top_act)
+
+        follow_act = QAction("跟随 Antigravity 自动显隐", menu, checkable=True)
+        follow_act.setChecked(self.follow_antigravity)
+        follow_act.triggered.connect(self._toggle_follow_antigravity)
+        menu.addAction(follow_act)
+        self._follow_actions.append(follow_act)
 
         if is_autostart_supported():
             auto_act = QAction("开机自启", menu, checkable=True)
@@ -437,7 +514,7 @@ class AgyMonitorApp:
         self._hover_hide_timer.timeout.connect(lambda: self._hide_card(force=False))
 
         bridge = PollBridge()
-        bridge.metrics_ready.connect(self._apply_metrics)
+        bridge.state_ready.connect(self._apply_state)
         self._bridge = bridge
 
         self._floating = FloatingWidget(
@@ -464,24 +541,36 @@ class AgyMonitorApp:
             lambda pos: self._hud_menu.exec(pos) if self._hud_menu else None
         )
 
-        try:
-            initial_metrics = self.reader.poll(force=True)
-        except Exception:
-            initial_metrics = None
+        initial_running = (
+            True
+            if (not self.follow_antigravity or self.test_run_seconds is not None)
+            else is_antigravity_running()
+        )
+        self._last_agy_running = initial_running
+
+        initial_metrics = None
+        if initial_running:
+            try:
+                initial_metrics = self.reader.poll(force=True)
+            except Exception:
+                initial_metrics = None
 
         if QSystemTrayIcon.isSystemTrayAvailable():
             tray = QSystemTrayIcon(app)
             tray.setContextMenu(self._tray_menu)
             tray.activated.connect(self._on_tray_activated)
             self._tray = tray
-            self._apply_metrics(initial_metrics, force=True)
-            tray.show()
-        else:
-            self._apply_metrics(initial_metrics, force=True)
 
-        if self.mode != "tray":
-            self._position_floating()
-            self._floating.show()
+        if initial_running:
+            self._ui_standby_hidden = False
+            self._apply_metrics(initial_metrics, force=True)
+            if self._tray is not None:
+                self._tray.show()
+            if self.mode != "tray":
+                self._position_floating()
+                self._floating.show()
+        else:
+            self._ui_standby_hidden = True
 
         threading.Thread(
             target=self._poll_loop, name="AgyPollThread", daemon=True

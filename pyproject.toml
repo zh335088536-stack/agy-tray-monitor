@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "agy-monitor"
-version = "0.2.0"
+version = "0.2.1"
 description = "Minimalist 100% local read-only floating HUD and system tray monitor for Antigravity (Windows & macOS)"
 readme = "README.md"
 license = { file = "LICENSE" }

@@ -38,6 +38,7 @@ def load_config(config_dir: Path | None = None) -> dict[str, Any]:
         "y": None,
         "topmost": True,
         "alpha": 0.94,
+        "follow_antigravity": True,
     }
     path = get_config_path(config_dir)
     if not path.is_file():
@@ -55,6 +56,8 @@ def load_config(config_dir: Path | None = None) -> dict[str, Any]:
             default["topmost"] = raw["topmost"]
         if isinstance(raw.get("alpha"), (int, float)):
             default["alpha"] = max(0.4, min(1.0, float(raw["alpha"])))
+        if isinstance(raw.get("follow_antigravity"), bool):
+            default["follow_antigravity"] = raw["follow_antigravity"]
     except Exception:
         pass
     return default
@@ -71,6 +74,7 @@ def save_config(cfg: dict[str, Any], config_dir: Path | None = None) -> None:
             "y": cfg.get("y") if isinstance(cfg.get("y"), int) else None,
             "topmost": bool(cfg.get("topmost", True)),
             "alpha": float(cfg.get("alpha", 0.94)),
+            "follow_antigravity": bool(cfg.get("follow_antigravity", True)),
         }
         path.write_text(
             json.dumps(payload, ensure_ascii=False, indent=2),
